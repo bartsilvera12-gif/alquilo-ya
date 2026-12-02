@@ -134,16 +134,14 @@ function PlanCard({ plan }) {
   );
 }
 
-// ---- Contenido editable de la comparativa y de las inclusiones de cada plan ----
-// Se guarda en el navegador (localStorage); se edita desde Administración > Planes.
-const PLANS_STORE_KEY = 'ay_plans_content_v1';
-const COMPARE_COLS = [
-  { key: 'gratuito', name: 'Gratuito', subtitle: 'Dueño Directo' },
-  { key: 'basico',   name: 'Básico',   subtitle: 'Dueño · Pago Único' },
-  { key: 'starter',  name: 'Starter',  subtitle: 'Agente Independiente' },
-  { key: 'premium',  name: 'Premium',  subtitle: 'Inmobiliaria / Top Pro' },
-];
-const COMPARE_DEFAULT_ROWS = [
+function CompareTable() {
+  const cols = [
+    { key: 'gratuito', name: 'Gratuito', subtitle: 'Dueño Directo' },
+    { key: 'basico',   name: 'Básico',   subtitle: 'Dueño · Pago Único' },
+    { key: 'starter',  name: 'Starter',  subtitle: 'Agente Independiente' },
+    { key: 'premium',  name: 'Premium',  subtitle: 'Inmobiliaria / Top Pro' },
+  ];
+  const rows = [
     ['Precio mensual',                'Gratis',         'Gs. 49.000',            'Gs. 149.000',                'Gs. 399.000'],
     ['Vigencia del anuncio / plan',   '30 días',        '30 días (fijo)',        'Recurrente',                 'Recurrente'],
     ['Capacidad de propiedades activas', '1',           '1',                     '15',                         '50'],
@@ -158,38 +156,7 @@ const COMPARE_DEFAULT_ROWS = [
     ['Identidad propia en la plataforma', '—',          '—',                     '—',                          'Sí'],
     ['CRM integrado con WhatsApp',    '—',              '—',                     '—',                          'Sí'],
     ['Soporte técnico especializado', 'Básico',         'Básico',                'Sí',                         'Prioritario'],
-];
-const PLANS_DEFAULTS = PLANS.map(p => ({ tier: p.tier, bullets: [...p.bullets], excluded: [...(p.excluded || [])] }));
-
-function loadPlansContent() {
-  try { return JSON.parse(localStorage.getItem(PLANS_STORE_KEY)) || {}; } catch (e) { return {}; }
-}
-function applyPlansContent(content) {
-  PLANS.forEach(p => {
-    const o = content.plans && content.plans[p.tier];
-    const d = PLANS_DEFAULTS.find(x => x.tier === p.tier);
-    p.bullets = o ? o.bullets : [...d.bullets];
-    p.excluded = o ? o.excluded : [...d.excluded];
-  });
-}
-function getCompareRows() {
-  const c = loadPlansContent();
-  return Array.isArray(c.rows) ? c.rows : COMPARE_DEFAULT_ROWS.map(r => [...r]);
-}
-function savePlansContent(rows, plansMap) {
-  const content = { rows, plans: plansMap };
-  localStorage.setItem(PLANS_STORE_KEY, JSON.stringify(content));
-  applyPlansContent(content);
-}
-function resetPlansContent() {
-  localStorage.removeItem(PLANS_STORE_KEY);
-  applyPlansContent({});
-}
-applyPlansContent(loadPlansContent());
-
-function CompareTable() {
-  const cols = COMPARE_COLS;
-  const rows = getCompareRows();
+  ];
   const cellStyle = (v) => ({
     fontSize: 13.5,
     color: v === '—' ? 'var(--ink-4)' : (v === 'Sí' ? 'var(--green)' : 'var(--ink-2)'),
@@ -291,117 +258,4 @@ function PlansFaq() {
   return null;
 }
 
-// Editor (Administración de página web > Planes)
-function PlansEditor() {
-  const [rows, setRows] = React.useState(() => getCompareRows().map(r => [...r]));
-  const [plansMap, setPlansMap] = React.useState(() => {
-    const m = {};
-    PLANS.forEach(p => { m[p.tier] = { bullets: [...p.bullets], excluded: [...(p.excluded || [])] }; });
-    return m;
-  });
-  const [saved, setSaved] = React.useState(false);
-  const touch = () => setSaved(false);
-
-  const setCell = (i, j, v) => { setRows(rs => rs.map((r, k) => k === i ? r.map((c, l) => l === j ? v : c) : r)); touch(); };
-  const addRow = () => { setRows(rs => [...rs, ['Nueva característica', '—', '—', '—', '—']]); touch(); };
-  const delRow = (i) => { setRows(rs => rs.filter((_, k) => k !== i)); touch(); };
-  const moveRow = (i, d) => { setRows(rs => { const n = [...rs]; const j = i + d; if (j < 0 || j >= n.length) return rs; [n[i], n[j]] = [n[j], n[i]]; return n; }); touch(); };
-
-  const setItem = (tier, field, i, v) => { setPlansMap(m => ({ ...m, [tier]: { ...m[tier], [field]: m[tier][field].map((x, k) => k === i ? v : x) } })); touch(); };
-  const addItem = (tier, field) => { setPlansMap(m => ({ ...m, [tier]: { ...m[tier], [field]: [...m[tier][field], 'Nuevo ítem'] } })); touch(); };
-  const delItem = (tier, field, i) => { setPlansMap(m => ({ ...m, [tier]: { ...m[tier], [field]: m[tier][field].filter((_, k) => k !== i) } })); touch(); };
-
-  const save = () => {
-    const clean = rows.filter(r => r[0].trim());
-    const cleanPlans = {};
-    Object.keys(plansMap).forEach(t => {
-      cleanPlans[t] = {
-        bullets: plansMap[t].bullets.map(s => s.trim()).filter(Boolean),
-        excluded: plansMap[t].excluded.map(s => s.trim()).filter(Boolean),
-      };
-    });
-    savePlansContent(clean, cleanPlans);
-    setRows(clean);
-    setPlansMap(cleanPlans);
-    setSaved(true);
-  };
-  const reset = () => {
-    if (!window.confirm('¿Volver al contenido original de los planes?')) return;
-    resetPlansContent();
-    setRows(COMPARE_DEFAULT_ROWS.map(r => [...r]));
-    const m = {};
-    PLANS.forEach(p => { m[p.tier] = { bullets: [...p.bullets], excluded: [...(p.excluded || [])] }; });
-    setPlansMap(m);
-    setSaved(true);
-  };
-
-  const inp = { width: '100%', padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 6, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' };
-  const grid = { display: 'grid', gridTemplateColumns: '1.6fr repeat(4, 1fr) 96px', gap: 8, alignItems: 'center' };
-
-  return (
-    <div>
-      <div className="card" style={{ padding: 24 }}>
-        <div className="row between" style={{ alignItems: 'center', marginBottom: 6 }}>
-          <div>
-            <h3 style={{ fontSize: 18 }}>Comparativa: Todo lo que incluye cada plan</h3>
-            <div className="muted xs" style={{ marginTop: 2 }}>Editá, agregá o eliminá características. Los precios de los planes no se modifican desde acá.</div>
-          </div>
-        </div>
-        <div style={{ ...grid, marginTop: 14, fontSize: 12, fontWeight: 700, color: 'var(--ink-3)' }}>
-          <div>Característica</div>
-          {COMPARE_COLS.map(c => <div key={c.key}>{c.name}</div>)}
-          <div></div>
-        </div>
-        <div className="col gap-8" style={{ marginTop: 8 }}>
-          {rows.map((r, i) => (
-            <div key={i} style={grid}>
-              {r.map((v, j) => (
-                <input key={j} style={inp} value={v} aria-label={`Fila ${i + 1} columna ${j + 1}`} onChange={e => setCell(i, j, e.target.value)}/>
-              ))}
-              <div className="row gap-4">
-                <button className="btn btn-outline btn-sm" title="Subir" onClick={() => moveRow(i, -1)}>↑</button>
-                <button className="btn btn-outline btn-sm" title="Bajar" onClick={() => moveRow(i, 1)}>↓</button>
-                <button className="btn btn-outline btn-sm" title="Eliminar" style={{ color: 'var(--red)' }} onClick={() => delRow(i)}><I.x s={12}/></button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <button className="btn btn-outline btn-sm" style={{ marginTop: 14 }} onClick={addRow}><I.plus s={12}/> Agregar característica</button>
-      </div>
-
-      <div className="card" style={{ padding: 24, marginTop: 20 }}>
-        <h3 style={{ fontSize: 18 }}>Inclusiones de cada plan (tarjetas)</h3>
-        <div className="muted xs" style={{ marginTop: 2 }}>Lo que se ve con tilde ✓ y lo que no incluye cada plan.</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 20, marginTop: 16 }}>
-          {PLANS.map(p => (
-            <div key={p.tier} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 14 }}>
-              <div style={{ fontWeight: 800, fontFamily: 'Montserrat' }}>Plan {p.name} <span className="muted xs">({p.target})</span></div>
-              {[['bullets', 'Incluye'], ['excluded', 'No incluye']].map(([field, label]) => (
-                <div key={field} style={{ marginTop: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-3)', marginBottom: 6 }}>{label}</div>
-                  <div className="col gap-6">
-                    {plansMap[p.tier][field].map((t, i) => (
-                      <div key={i} className="row gap-6">
-                        <input style={inp} value={t} aria-label={`${label} ${p.name} ${i + 1}`} onChange={e => setItem(p.tier, field, i, e.target.value)}/>
-                        <button className="btn btn-outline btn-sm" title="Eliminar" style={{ color: 'var(--red)' }} onClick={() => delItem(p.tier, field, i)}><I.x s={12}/></button>
-                      </div>
-                    ))}
-                  </div>
-                  <button className="btn btn-outline btn-sm" style={{ marginTop: 8 }} onClick={() => addItem(p.tier, field)}><I.plus s={12}/> Agregar</button>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="row gap-12" style={{ marginTop: 20, alignItems: 'center' }}>
-        <button className="btn btn-primary" onClick={save}>Guardar cambios</button>
-        <button className="btn btn-outline" onClick={reset}>Restaurar contenido original</button>
-        {saved && <span style={{ color: 'var(--green)', fontWeight: 700, fontSize: 13 }}>Cambios guardados: ya se ven en la página de Planes.</span>}
-      </div>
-    </div>
-  );
-}
-
-Object.assign(window, { PlansPage, PlansEditor });
+Object.assign(window, { PlansPage });

@@ -98,13 +98,6 @@ function AdminLayout({ kind, route, onNav, title, subtitle, actions, children })
 }
 
 function AdminGlobalPage({ route, onNav }) {
-  if (route === 'admin-global-plans') {
-    return (
-      <AdminLayout kind="global" route={route} onNav={onNav} title="Planes" subtitle="Administrá lo que incluye cada plan en la página web" actions={<span/>}>
-        <PlansEditor/>
-      </AdminLayout>
-    );
-  }
   return (
     <AdminLayout kind="global" route={route} onNav={onNav}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
