@@ -912,18 +912,6 @@ function OwnersBlock({ onNav }) {
               <button className="btn btn-primary btn-lg" onClick={() => onNav('plans')}>Conocer planes <I.arrow s={16}/></button>
               <button className="btn btn-ghost btn-lg" onClick={() => onNav('publish')} style={{ color: '#fff', border: '1px solid rgba(255,255,255,.3)' }}>Publicar gratis</button>
             </div>
-            <div className="row gap-32" style={{ marginTop: 32 }}>
-              {[
-                ['+15.000','propietarios activos'],
-                ['+2.400','consultas por día'],
-                ['72 hs','tiempo medio para alquilar'],
-              ].map(([k,v]) => (
-                <div key={k}>
-                  <div style={{ fontFamily: 'Montserrat', fontWeight: 900, fontSize: 28, color: 'var(--yellow)' }}>{k}</div>
-                  <div style={{ fontSize: 13, color: '#cfe0f4' }}>{v}</div>
-                </div>
-              ))}
-            </div>
           </div>
           <div style={{ position: 'relative' }}>
             <div className="card" style={{ padding: 18, color: 'var(--ink)', boxShadow: 'var(--shadow-lg)' }}>
